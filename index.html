@@ -375,7 +375,7 @@ if(a=='dl'){if(confirm('حذف '+(x.n||'الكود')+'؟')&&await run({a:'del',h
 const t2=document.getElementById('t2');if(!t2)return;
 const r=document.createElement('div');r.className='r';r.innerHTML='<button class="eb" style="flex:1">❓ الدليل</button>';t2.parentElement.after(r);
 const V=document.createElement('div');V.id='gd';V.style.cssText='display:none;position:fixed;inset:0;z-index:86;background:var(--bg);color:var(--fg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 60px';document.body.appendChild(V);
-r.firstChild.onclick=()=>{let adm=false;try{adm=!!localStorage.getItem('pc_sec')}catch(e){}
+r.insertAdjacentHTML('beforeend','<button id="al" class="eb" style="flex:1">⚙️ إدارة</button>');r.firstChild.onclick=()=>{let adm=false;try{adm=!!localStorage.getItem('pc_sec')}catch(e){}
 V.innerHTML='<div class="r"><h1 style="flex:1">دليل الاستخدام</h1><button data-g="x" class="eb">إغلاق ✕</button></div><div class="m">دوس على أي نقطة تشوف شرحها.</div>'+S.filter(x=>adm||x[0].indexOf('إدارة الأكواد')<0).map((x,i)=>'<details class="c"><summary style="font-weight:700;color:var(--pri);padding:6px 0;cursor:pointer">'+(i+1)+'. '+x[0]+'</summary><ul style="padding-inline-start:20px;line-height:1.8">'+x[1].map(l=>'<li>'+l+'</li>').join('')+'</ul></details>').join('');V.style.display='block';V.scrollTop=0};
 V.onclick=e=>{if(e.target.dataset.g=='x')V.style.display='none'}})();</script>
 <style>#prn{display:none}
