@@ -299,6 +299,7 @@ const g=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},st=(k,v)
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const H0=async c=>{try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('partycalc-ahmed-2026'),iterations:150000,hash:'SHA-256'},k,256);return 'h1:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}};
 const newCode=()=>{const al='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=crypto.getRandomValues(new Uint8Array(8));return [...a].map(x=>al[x%al.length]).join('')};
+const codes=()=>{try{return JSON.parse(g('pc_codes'))||{}}catch(e){return {}}},keep=(h,c,old)=>{const o=codes();if(old)delete o[old];if(h)o[h]=c;st('pc_codes',JSON.stringify(o))},copy=async c=>{try{await navigator.clipboard.writeText(c);msg='اتنسخ'}catch(e){msg='ظلّل الكود وانسخه يدوي'}render()};
 let url=g('pc_url')||'https://script.google.com/macros/s/AKfycbwVtXNtkZYN0aG7Wq5ZVvskWSYBtzdC4QsY7o6E3TxQ79c9kirvWG1Q6WxNrFFgYCp5/exec',sec=g('pc_sec'),rows=[],m='',nc=null,msg='';
 const css=document.createElement('style');css.textContent='#adm.on,body.lk>#adm.on{display:flex!important}#adm button,#adm input{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}#adm button{cursor:pointer;background:var(--pri);color:var(--bg);border:0}#adm .g{background:none;color:var(--pri);border:1px solid var(--bd)}#adm .d{background:none;color:var(--bad);border:1px solid var(--bd)}#adm .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--bd);border-radius:10px}';document.head.appendChild(css);
 const A=document.createElement('div');A.id='adm';A.style.cssText='display:none;position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--fg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 24px;flex-direction:column;gap:10px;font-size:15px;direction:rtl';document.body.appendChild(A);
@@ -312,9 +313,9 @@ if(!url||!sec){A.innerHTML='<h2 style="margin:0;color:var(--pri)">إدارة ا�
 let h='<div style="display:flex;gap:8px;align-items:center"><h2 style="margin:0;color:var(--pri);flex:1">إدارة الأكواد</h2><button class="g" data-a="ref">تحديث</button><button class="g" data-a="close">إغلاق</button></div>';
 h+='<div class="rw"><div style="flex:1">حالة التطبيق للكل: <b>'+(m=='on'?'شغال':'متوقف')+'</b></div><button class="'+(m=='on'?'d':'')+'" data-a="mst">'+(m=='on'?'إيقاف الكل':'تشغيل')+'</button></div>';
 h+='<div class="rw"><input id="an" placeholder="اسم الشخص" style="flex:1;min-width:0"><button data-a="add">إضافة كود جديد</button></div>';
-if(nc)h+='<div class="rw" style="border-color:var(--ok)"><div style="flex:1">كود <b>'+esc(nc.n)+'</b>: <b dir="ltr" style="font-size:20px;letter-spacing:2px">'+esc(nc.c)+'</b><div style="color:var(--mut);font-size:13px">ابعته للشخص دلوقتي، مش هيظهر تاني. بيشتغل بعد دقائق.</div></div><button data-a="cp">نسخ</button></div>';
+if(nc)h+='<div class="rw" style="border-color:var(--ok)"><div style="flex:1">كود <b>'+esc(nc.n)+'</b>: <b dir="ltr" style="font-size:20px;letter-spacing:2px">'+esc(nc.c)+'</b><div style="color:var(--mut);font-size:13px">اتحفظ على جهازك جنب اسمه. بيشتغل بعد دقائق.</div></div><button data-a="cp">نسخ</button></div>';
 if(msg)h+='<div>'+esc(msg)+'</div>';
-rows.forEach((x,i)=>{const old=x.h.indexOf('h1:')!==0;h+='<div class="rw"><div style="flex:1;min-width:120px"><b>'+esc(x.n||'بدون اسم')+'</b> '+(x.on=='on'?'🟢':'🔴')+(old?'<div style="color:var(--bad);font-size:13px">كود قديم مكشوف: '+esc(x.h)+' (اعمل له كود جديد)</div>':'')+'<div style="color:var(--mut);font-size:13px">'+(x.d?'مربوط بجهاز · آخر استخدام '+esc(x.ls)+(x.bl?' · محاولات مرفوضة: '+x.bl:''):'لسه مفيش جهاز')+'</div></div>'+(x.d?'<button class="g" data-a="rs" data-i="'+i+'">فك الربط</button>':'')+'<button class="g" data-a="tg" data-i="'+i+'">'+(x.on=='on'?'إيقاف':'تشغيل')+'</button><button class="g" data-a="nw" data-i="'+i+'">كود جديد</button><button class="d" data-a="dl" data-i="'+i+'">حذف</button></div>'});
+rows.forEach((x,i)=>{const old=x.h.indexOf('h1:')!==0;h+='<div class="rw"><div style="flex:1;min-width:120px"><b>'+esc(x.n||'بدون اسم')+'</b> '+(x.on=='on'?'🟢':'🔴')+(codes()[x.h]?'<div><b dir="ltr" style="font-size:18px;letter-spacing:2px;user-select:all">'+esc(codes()[x.h])+'</b> <button class="g" data-a="cpr" data-i="'+i+'">نسخ</button></div>':'')+(old?'<div style="color:var(--bad);font-size:13px">كود قديم مكشوف: '+esc(x.h)+' (اعمل له كود جديد)</div>':'')+'<div style="color:var(--mut);font-size:13px">'+(x.d?'مربوط بجهاز · آخر استخدام '+esc(x.ls)+(x.bl?' · محاولات مرفوضة: '+x.bl:''):'لسه مفيش جهاز')+'</div></div>'+(x.d?'<button class="g" data-a="rs" data-i="'+i+'">فك الربط</button>':'')+'<button class="g" data-a="tg" data-i="'+i+'">'+(x.on=='on'?'إيقاف':'تشغيل')+'</button><button class="g" data-a="nw" data-i="'+i+'">كود جديد</button><button class="d" data-a="dl" data-i="'+i+'">حذف</button></div>'});
 if(!rows.length)h+='<div style="color:var(--mut)">مفيش أكواد لسه.</div>';
 h+='<button class="g" data-a="out">تسجيل خروج من الإدارة</button>';A.innerHTML=h}
 function open(){A.classList.add('on');render();if(url&&sec)load()}
@@ -324,13 +325,14 @@ if(a=='close'){A.classList.remove('on');return}
 if(a=='save'){url=A.querySelector('#au').value.trim();sec=A.querySelector('#as').value;st('pc_url',url);st('pc_sec',sec);fab();load();return}
 if(a=='out'){sec='';st('pc_sec','');fab();render();return}
 if(a=='ref'){load();return}
-if(a=='cp'){try{await navigator.clipboard.writeText('كود الدخول: '+nc.c);msg='اتنسخ'}catch(e){msg='ظلّل الكود وانسخه يدوي'}render();return}
+if(a=='cp'){copy(nc.c);return}
+if(a=='cpr'){copy(codes()[x.h]);return}
 if(a=='mst'){if(await run({a:'master',on:m=='on'?0:1}))load();return}
-if(a=='add'){const n=A.querySelector('#an').value.trim(),c=newCode(),h=await H0(c);if(!h){msg='المتصفح مش بيدعم التشفير هنا';render();return}if(await run({a:'add',h,n})){nc={n:n||'بدون اسم',c};load()}return}
+if(a=='add'){const n=A.querySelector('#an').value.trim(),c=newCode(),h=await H0(c);if(!h){msg='المتصفح مش بيدعم التشفير هنا';render();return}if(await run({a:'add',h,n})){keep(h,c);nc={n:n||'بدون اسم',c};load()}return}
 if(a=='tg'){if(await run({a:'set',h:x.h,on:x.on=='on'?0:1}))load();return}
-if(a=='nw'){const c=newCode(),h=await H0(c);if(await run({a:'chg',h:x.h,nh:h})){nc={n:x.n||'بدون اسم',c};load()}return}
+if(a=='nw'){const c=newCode(),h=await H0(c);if(await run({a:'chg',h:x.h,nh:h})){keep(h,c,x.h);nc={n:x.n||'بدون اسم',c};load()}return}
 if(a=='rs'){if(confirm('فك ربط '+(x.n||'الكود')+' من جهازه؟')&&await run({a:'rst',h:x.h}))load();return}
-if(a=='dl'){if(confirm('حذف '+(x.n||'الكود')+'؟')&&await run({a:'del',h:x.h}))load()}
+if(a=='dl'){if(confirm('حذف '+(x.n||'الكود')+'؟')&&await run({a:'del',h:x.h})){keep(null,null,x.h);load()}}
 })})();</script>
 <style>#prn{display:none}
 @media print{@page{size:A4;margin:9mm}html,body{background:#fff!important;color:#000!important;max-width:none!important;padding:0!important;margin:0!important}body>*:not(#prn){display:none!important}#prn{display:block!important;direction:rtl;font:11px/1.4 Arial,Tahoma,sans-serif}
