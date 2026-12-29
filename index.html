@@ -195,8 +195,11 @@ const DEP=['المطبخ','المشاوي','السلطة','الحلواني','أ
 let S=ld('sh',null),qr=null,ses=0,cur=-1,code='',img='';
 if(!S){S={d:today(),r:Object.entries(ld('inv',{})).map(([c,x])=>{const pc=x.i>=0&&D.u[x.i],k=pc?1:1000;return{c,n:x.n,img:x.img,i:x.i,u:pc?'حبة':'كجم',f:x.s/k,pr:0,o:x.s*x.c/k,p:[0,0],pp:[0,0],w:Array(14).fill(0)}})}}
 S.h=S.h||{};let V='';const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.r.forEach(x=>x.id=x.id||uid());
+function avgc(x){let q=0,v=0;[[x.o,x.pr],[x.p[0],x.pp[0]],[x.p[1],x.pp[1]]].forEach(([a,p])=>{if(a>0&&p>0){q+=+a;v+=a*p}});return q?+(v/q).toFixed(4):+x.pr||0}
+function cost(x){return x.av??(S.r.includes(x)?avgc(x):+x.pr||0)}
+window.invCost=cost;
 function total(){const days=Object.keys(S.h).sort().map(d=>S.h[d]).concat([S.r]);return S.r.map(c=>{const a=days.map(r=>r.find(x=>x.id==c.id)).filter(Boolean),sum=f=>a.reduce((t,x)=>t+f(x),0),p=[0,1].map(j=>n(sum(x=>x.p[j])));
-return{...c,o:a[0].o,p,pp:[0,1].map(j=>p[j]?sum(x=>x.p[j]*x.pp[j])/p[j]:0),w:c.w.map((_,j)=>n(sum(x=>x.w[j]))),wv:sum(x=>out(x)*x.pr)}})}
+return{...c,o:a[0].o,pr:a[0].pr,av:cost(c),p,pp:[0,1].map(j=>p[j]?sum(x=>x.p[j]*x.pp[j])/p[j]:0),w:c.w.map((_,j)=>n(sum(x=>x.w[j]))),wv:sum(x=>out(x)*cost(x))}})}
 const rows=()=>V=='all'?total():V?S.h[V]:S.r;
 let extra=()=>[],addRow=()=>false;
 function opts(){$('shv').innerHTML='<option value="">اليوم الحالي</option><option value="all">تراكمي (كل الأيام)</option>'+Object.keys(S.h).sort().reverse().map(d=>`<option value="${d}">يوم ${d}</option>`).join('');$('shv').value=V}
@@ -206,7 +209,7 @@ const dbOpen=()=>new Promise((ok,no)=>{const q=indexedDB.open('partycalc',1);q.o
 const saveH=()=>{const j=JSON.stringify(S.h);if(!idb||j==hSaved)return;const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(j,'h');t.oncomplete=()=>{hSaved=j;keep()};t.onerror=t.onabort=()=>window.saveFail()};
 const keep=()=>{try{const j=idb?JSON.stringify(S.h):'';localStorage.setItem('sh',JSON.stringify(idb&&j==hSaved?{...S,h:{},idb:1}:S));if(idb&&j!=hSaved)saveH();return true}catch(e){window.saveFail();return false}};
 const out=x=>x.w.reduce((a,b)=>a+b,0),end=x=>+(x.o+x.p[0]+x.p[1]-out(x)).toFixed(4);
-const vals=x=>[n(x.o*x.pr),n(x.p[0]*x.pp[0]+x.p[1]*x.pp[1]),n(out(x)),n(x.wv??out(x)*x.pr),end(x),n(end(x)*x.pr),x.f&&['كجم','جم','حبة'].includes(x.u)?n(end(x)/x.f):'-'];
+const vals=x=>[n(x.o*x.pr),n(x.p[0]*x.pp[0]+x.p[1]*x.pp[1]),n(out(x)),n(x.wv??out(x)*cost(x)),end(x),n(end(x)*cost(x)),x.f&&['كجم','جم','حبة'].includes(x.u)?n(end(x)/x.f):'-'];
 function unit(x,i){return x.u=='كجم'?(D.u[i]?0:1000):x.u=='جم'?(D.u[i]?0:1):D.u[i]?(x.u=='حبة'?1:x.f):x.f*1000}
 function sync(i){if(i<0)return;const a=S.r.filter(x=>x.i==i),L=a.filter(x=>unit(x,i));if(L.length)stock[i]=n(Math.max(0,L.reduce((t,x)=>t+end(x)*unit(x,i),0)));else if(!a.length)delete stock[i];save();calc()}
 const inp=(k,v)=>`<td><input type="number" min="0" step="any" data-f="${k}" value="${v||''}"></td>`;
@@ -304,8 +307,8 @@ $('shx').onclick=()=>{const q=v=>'"'+String(v).replace(/^[=+@]|^-(?!\d|$)/,"'$&"
 const R=[['سجل حركة المخزن',V=='all'?'تراكمي حتى '+S.d:V||S.d],['الكود','اسم الصنف','الوحدة','رصيد افتتاحي','سعر الوحدة','قيمة الافتتاحي','مورد 1','مورد 2','سعر 1','سعر 2','قيمة المشتريات',...COL,'إجمالي المسحوبات','قيمة المسحوبات','آخر الفترة','قيمة آخر الفترة','كمية عددية'],...rows().map((x,k)=>{const v=vals(x);return[k+1,x.n,x.u,x.o,x.pr,v[0],...x.p,...x.pp,v[1],...x.w,...v.slice(2)]})];
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+R.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='مخزن-'+(V||S.d)+'.csv';document.body.appendChild(a);a.click();a.remove()};
 $('shc').onclick=()=>{const b=$('shc');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='تأكيد إقفال اليوم';setTimeout(()=>{delete b.dataset.ok;b.textContent='إقفال اليوم'},4000);return}delete b.dataset.ok;b.textContent='إقفال اليوم';
-const back=JSON.stringify(S);let key=S.d||today();while(S.h[key])key+='+';S.h[key]=S.r.map(({img,...x})=>JSON.parse(JSON.stringify(x)));
-S.r.forEach(x=>{x.o=end(x);x.p=[0,0];x.w=Array(14).fill(0)});const d=new Date(S.d||today());d.setDate(d.getDate()+1);S.d=d.toISOString().slice(0,10);if(!keep()){S=JSON.parse(back);return}V='';$('shd').value=S.d;opts();draw()};
+const back=JSON.stringify(S);let key=S.d||today();while(S.h[key])key+='+';S.h[key]=S.r.map(({img,...x})=>JSON.parse(JSON.stringify({...x,av:avgc(x)})));
+S.r.forEach(x=>{x.pr=avgc(x)||x.pr;x.o=end(x);x.p=[0,0];x.w=Array(14).fill(0)});const d=new Date(S.d||today());d.setDate(d.getDate()+1);S.d=d.toISOString().slice(0,10);if(!keep()){S=JSON.parse(back);return}V='';$('shd').value=S.d;opts();draw()};
 $('shv').onchange=()=>{V=$('shv').value;draw()};
 opts();draw();
 (async()=>{try{idb=await dbOpen();const j=await new Promise((ok,no)=>{const q=idb.transaction('kv').objectStore('kv').get('h');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});if(j){hSaved=j;const old=JSON.parse(j);if(localStorage.getItem('dvh')!='2'){Object.values(old).forEach(window.remapI);hSaved=''}S.h={...old,...S.h}}localStorage.setItem('dvh','2');keep();opts();draw();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){idb=null;if(S.idb)alert('تعذّر فتح سجل الأيام القديمة. اقفل التطبيق وافتحه تاني.')}Object.keys(stock).forEach(i=>ensure(+i));S.r.forEach(x=>{if(x.i>=0&&x.pr>0&&unit(x,x.i)&&price[x.i]==null)price[x.i]=x.pr/unit(x,x.i)});savep();keep();draw();[...new Set(S.r.map(x=>x.i))].forEach(sync);calc();window.invReady=true})();
@@ -391,7 +394,7 @@ V2.addEventListener('click',e=>{e.stopPropagation();const c=e.target.closest('[d
 
 {const done=new Set();P.m.forEach((m,k)=>{const r=rec(k);if(r&&r.xc!=null&&r.i<0&&link2[k]!==-1){join(r,ing(k));if(r.i>=0)done.add(r.i)}});if(done.size){keep();done.forEach(sync)}}
 function report(m){const days=Object.keys(S.h).map(d=>[d,S.h[d]]).concat([[S.d,S.r]]).filter(d=>d[0].slice(0,7)==m),dep=DEP.map(()=>0),it={};let miss=new Set();
-days.forEach(([,l])=>l.forEach(x=>{const q=out(x);if(!q)return;const u=+x.pr||(x.i>=0&&fac(x,x.i)?fac(x,x.i)*pr(x.i):0);if(!u)miss.add(x.n);const t=it[x.id]=it[x.id]||{n:x.n,u:x.u,q:0,c:0};t.q+=q;t.c+=q*u;DEP.forEach((_,i)=>dep[i]+=(x.w[i*2]+x.w[i*2+1])*u)}));
+days.forEach(([,l])=>l.forEach(x=>{const q=out(x);if(!q)return;const u=window.invCost(x)||(x.i>=0&&fac(x,x.i)?fac(x,x.i)*pr(x.i):0);if(!u)miss.add(x.n);const t=it[x.id]=it[x.id]||{n:x.n,u:x.u,q:0,c:0};t.q+=q;t.c+=q*u;DEP.forEach((_,i)=>dep[i]+=(x.w[i*2]+x.w[i*2+1])*u)}));
 const tot=dep.reduce((a,b)=>a+b,0),L=Object.values(it).sort((a,b)=>b.c-a.c);
 V2.innerHTML=`<div class="r"><h1 style="flex:1">تقرير الشهر</h1><button data-p="x" class="eb">إغلاق ✕</button></div><input id="rm" type="month" value="${m}" style="width:100%;box-sizing:border-box"><button data-p="pr" style="width:100%;margin-top:8px">🖨️ طباعة / PDF</button><h2>تكلفة كل قسم</h2><div class="c"><table>${DEP.map((d,i)=>row(d,n(dep[i]))).join('')}${row('الإجمالي',n(tot))}</table></div><h2>استهلاك الأصناف</h2><div class="c w">${L.length?`<table><tr><th>الصنف</th><th>الكمية</th><th>التكلفة</th></tr>${L.map(t=>`<tr><td>${esc(t.n)}</td><td>${n(t.q)} ${esc(t.u)}</td><td>${n(t.c)}</td></tr>`).join('')}</table>`:'مفيش مسحوبات في الشهر ده'}</div>${miss.size?`<div class="m">أصناف من غير سعر ومش داخلة في التكلفة: ${[...miss].map(esc).join('، ')}</div>`:''}`}
 V2.addEventListener('change',e=>{if(e.target.id=='rm')report(e.target.value)});
@@ -464,7 +467,7 @@ let h=parties()+'<h3>السخانات المطلوبة</h3>'+tbl(['م','السخ
 D.h.forEach((x,j)=>{if(ht[j]&&getRec(j).length)h+='<h3>'+e(x[0])+' × '+n(ht[j])+'</h3>'+tbl(['م','الخامة','للسخان الواحد','الإجمالي'],getRec(j).map(([i,q],k)=>[k+1,D.i[i],fmt(i,q),fmt(i,q*ht[j])]))});print('work',h)};
 $('pb').onclick=()=>{let total=0;const L=[];need.forEach((q,i)=>{const m=Math.max(0,q-(stock[i]||0));if(q>0&&m>0){const c=n(m*ep(i));total+=c;L.push([L.length+1,D.i[i],fmt(i,q),fmt(i,stock[i]||0),{v:fmt(i,m),c:'red'},c])}});if(!L.length)return flash($('pb'),'لا يوجد ناقص');print('buy',parties()+'<h3>المطلوب شراؤه</h3>'+tbl(['م','الخامة','المطلوب','الرصيد','المطلوب شراؤه','التكلفة التقريبية'],L,['','الإجمالي','','','',n(total)]))};
 $('pi').onclick=()=>{const{list,label,DEP,end,out}=window.invPrint();if(!list.length)return flash($('pi'),'المخزن فاضي');let tv=0;
-let h='<h3>'+e(label)+'</h3>'+tbl(['م','الصنف','الوحدة','أول الفترة','المشتريات','المسحوبات','آخر الفترة','قيمته'],list.map((x,k)=>{const v=n(end(x)*x.pr);tv+=v;return[k+1,x.n,x.u,x.o,n(x.p[0]+x.p[1]),n(out(x)),end(x)<=0?{v:end(x),c:'red'}:end(x),v]}),['','الإجمالي','','','','','',n(tv)]);
+let h='<h3>'+e(label)+'</h3>'+tbl(['م','الصنف','الوحدة','أول الفترة','المشتريات','المسحوبات','آخر الفترة','قيمته'],list.map((x,k)=>{const v=n(end(x)*window.invCost(x));tv+=v;return[k+1,x.n,x.u,x.o,n(x.p[0]+x.p[1]),n(out(x)),end(x)<=0?{v:end(x),c:'red'}:end(x),v]}),['','الإجمالي','','','','','',n(tv)]);
 const used=list.filter(x=>out(x));if(used.length)h+='<h3>المسحوبات حسب القسم</h3>'+tbl(['م','الصنف',...DEP],used.map((x,k)=>[k+1,x.n,...DEP.map((d,i)=>n(x.w[i*2]+x.w[i*2+1])||'')]));print('inv',h)};
 })();</script>
 <style>@media print{#prn.wo{font-size:11px}#prn.wo table{table-layout:fixed;width:100%;border-collapse:collapse;margin-bottom:1.2mm;border:2px solid #000}#prn.wo th,#prn.wo td,#prn.wo tbody tr td,#prn.wo tbody tr:nth-child(even) td{border:1px solid #000;background:#fff;color:#000;padding:0 2px;text-align:center;height:4.9mm;line-height:1.25;overflow:hidden}
